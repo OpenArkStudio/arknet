@@ -7,6 +7,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, 
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { docsBase } from "../docs/site/scripts/site-location.mjs";
 
 const BACKENDS = ["standalone", "boost"];
 const POLICIES = ["off", "fixed", "adaptive"];
@@ -647,7 +648,7 @@ export function checkBuiltPresentation() {
       assert.ok(markdown.includes("**" + label[2] + "**"), "AI component label");
     }
     for (const image of source.matchAll(/!\[[^\]]*\]\((assets\/[^)]+)\)/g)) {
-      const url = "/arknet/performance/" + image[1];
+      const url = docsBase + "/performance/" + image[1];
       assert.ok(html.includes('src="' + url + '"'), "rendered chart path");
       assert.ok(markdown.includes("](" + url + ")"), "AI chart path");
       const main = html.match(/<main\b[\s\S]*?<\/main>/)?.[0];

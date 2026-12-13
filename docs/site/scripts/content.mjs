@@ -1,5 +1,6 @@
 import { unified } from "unified";
 import remarkParse from "remark-parse";
+import { docsBase } from "./site-location.mjs";
 
 const parser = unified().use(remarkParse);
 
@@ -50,7 +51,7 @@ export function convertPage(source, file, files) {
         if (!files.has(target)) throw new Error(`${file}: missing document ${target}`);
         destination = pageRoute(target);
       } else {
-        destination = (image ? "/arknet/" : "/") + target;
+        destination = (image ? docsBase + "/" : "/") + target;
       }
     }
     return destination + url.search + url.hash;
