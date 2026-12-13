@@ -3,6 +3,7 @@ import { readFile, readdir, stat } from "node:fs/promises";
 import { join, resolve } from "node:path";
 import { parse } from "parse5";
 import { assertUiControls } from "./ui-controls.mjs";
+import { docsBase, origin } from "./site-location.mjs";
 
 const root = resolve("dist");
 const pages = [];
@@ -17,6 +18,8 @@ await collect(root);
 const references = new Set();
 const documents = new Map();
 const failures = [];
+const bundledMermaid = `src="${docsBase}/_astro/Mermaid.`;
+const doubledBase = docsBase + docsBase + "/";
 const routes = JSON.parse(await readFile(new URL("../src/legacy-routes.json", import.meta.url), "utf8"));
 const redirects = new Set(Object.keys(routes).map(route => join(root, route, "index.html")));
 const navigation = new Set();
@@ -33,7 +36,7 @@ for (const page of pages) {
     for (const { name, value } of node.attrs ?? []) {
       if (name === "id") ids.add(value);
       if ((name === "href" || name === "src" || (name === "value" && node.tagName === "option")) && value.startsWith("/") && !value.startsWith("//")) {
-        if (value !== "/arknet" && !value.startsWith("/arknet/")) failures.push(`${page}: reference escapes project base: ${value}`);
+        if (value !== docsBase && !value.startsWith(docsBase + "/")) failures.push(`${page}: reference escapes project base: ${value}`);
         else references.add(value);
       }
     }
@@ -45,7 +48,7 @@ for (const page of pages) {
 }
 for (const [page] of documents) {
   if (page.endsWith("404.html") || redirects.has(page)) continue;
-  const route = "/arknet/" + page.slice(root.length + 1).replace(/(?:^|\/)index\.html$/, "").replace(/\/$/, "");
+  const route = docsBase + "/" + page.slice(root.length + 1).replace(/(?:^|\/)index\.html$/, "").replace(/\/$/, "");
   if (!navigation.has(route.replace(/\/$/, ""))) failures.push(`${page}: missing navigation entry`);
 }
 for (const [from, redirect] of Object.entries(routes)) {
@@ -56,8 +59,8 @@ for (const [from, redirect] of Object.entries(routes)) {
   }
 }
 for (const reference of references) {
-  const url = new URL(reference, "https://openarkstudio.github.io");
-  let target = join(root, decodeURIComponent(url.pathname.slice("/arknet".length)));
+  const url = new URL(reference, origin);
+  let target = join(root, decodeURIComponent(url.pathname.slice(docsBase.length)));
   try {
     if ((await stat(target)).isDirectory()) target = join(target, "index.html");
     await stat(target);
@@ -80,7 +83,7 @@ assert.match(bundledLicenses, /Knut Sveidqvist/, "missing Mermaid copyright noti
 for (const prefix of ["", "zh/"]) {
   const diagramHtml = await readFile(join(root, prefix, "features/rudp/fec/index.html"), "utf8");
   assert.match(diagramHtml, /<figure[^>]*data-nb-lang="mermaid"/, `${prefix}FEC: missing diagram source`);
-  assert.match(diagramHtml, /src="\/arknet\/_astro\/Mermaid\.[^"]+\.js"/, `${prefix}FEC: missing bundled diagram renderer`);
+  assert.ok(diagramHtml.match(/src="[^"]+\.js"/g)?.some(source => source.startsWith(bundledMermaid)), `${prefix}FEC: missing bundled diagram renderer`);
   const diagramMarkdown = await readFile(join(root, prefix, "features/rudp/fec/index.md"), "utf8");
   assert.match(diagramMarkdown, /```mermaid\nflowchart /, `${prefix}FEC: diagram source lost from Markdown export`);
   for (const route of ["get-started/installation", "get-started/first-application", "project/troubleshooting"]) {
@@ -116,7 +119,7 @@ for (const collection of ["docs", "zh"]) {
       const attribute = name => new RegExp(`${name}="([^"]*)"`).exec(card[0])?.[1];
       const title = attribute("title");
       const href = attribute("href");
-      const destination = href.startsWith("/") ? `/arknet${href}` : href;
+      const destination = href.startsWith("/") ? docsBase + href : href;
       assert.ok(html.includes(`href="${destination}"`), `${label}: missing card destination ${destination}`);
       assert.ok(markdown.includes(`[${title}](${destination})`), `${label}: missing exported card ${title}`);
       assert.ok(markdown.includes(attribute("description")), `${label}: missing card description`);
@@ -131,8 +134,8 @@ for (const collection of ["docs", "zh"]) {
     for (const step of source.matchAll(/<Step title="([^"]+)">/g)) {
       assert.ok(markdown.includes(`**${step[1]}**`), `${label}: missing exported step label`);
     }
-    assert.doesNotMatch(html, /\/arknet\/arknet\//, `${label}: doubled project base`);
-    assert.doesNotMatch(markdown, /\/arknet\/arknet\//, `${label}: doubled project base in export`);
+    assert.ok(!html.includes(doubledBase), `${label}: doubled project base`);
+    assert.ok(!markdown.includes(doubledBase), `${label}: doubled project base in export`);
     assert.doesNotMatch(markdown, /<(?:CardGrid|LinkCard|Tabs|TabItem|Aside|Step|Steps)[\s/>]/, `${label}: component leaked into export`);
     const constraints = {
       "features/rudp/fec": ["26", "1200", "1174", "256", "4096", "1 MiB", "data_shards", "parity_shards", "max_parity_shards", "min_data_shards", "group_wait_ms", "max_redundancy_percent", "group_lifetime_ms", "max_groups", "max_buffer_bytes", "sample_window_ms", "min_samples", "enable_loss_percent", "disable_loss_percent", "stable_windows", "cooldown_ms", "overload_queue_percent", "operation_not_supported", "missing_shards", "recovered_shards", "retransmissions", "AFEC", "CRC"],
@@ -168,7 +171,7 @@ console.log("Checked all bilingual component-guide cards, tab paths, step labels
     for (const node of walk(parser.parse(source))) {
       if (node.type === "code") assert.ok(plain(markdown).includes(plain(node.value)), `${route}: missing benchmark command or example`);
       if (node.type === "image" && node.url.startsWith("assets/")) {
-        const url = "/arknet/performance/" + node.url;
+        const url = docsBase + "/performance/" + node.url;
         assert.ok(markdown.includes(url), `${route}: missing exported chart ${url}`);
         assert.ok(html.includes(`src="${url}"`), `${route}: missing rendered chart ${url}`);
       }
@@ -257,7 +260,7 @@ for (const page of pages) {
       assert.ok(markdown.includes(`> **${aside[1]}**`), `${label}: missing AI caveat label`);
     }
     assert.doesNotMatch(markdown, /<(?:Aside|Steps|Step|Tabs|TabItem|LinkCard|CardGrid)[\s/>]/, `${label}: component markup leaked into AI Markdown`);
-    assert.doesNotMatch(html + markdown, /\/arknet\/arknet\//, `${label}: duplicated base prefix`);
+    assert.ok(!(html + markdown).includes(doubledBase), `${label}: duplicated base prefix`);
   }
 }
 console.log(`Checked ${pages.length * 2} reference/integration HTML and AI Markdown exports: visible tables, headings, code, procedures and constraints.`);

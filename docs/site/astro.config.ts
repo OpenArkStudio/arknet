@@ -4,9 +4,10 @@ import nimbus, {
   defineConfig as defineNimbusConfig,
 } from "@cloudflare/nimbus-docs";
 import { tableScroll } from "@cloudflare/nimbus-docs/markdown";
+import { docsBase, origin } from "./scripts/site-location.mjs";
 
 const nimbusConfig = defineNimbusConfig({
-  site: "https://openarkstudio.github.io",
+  site: origin,
   title: "arknet",
   description: "C++20 header-only networking: TCP, UDP, RUDP, WebSocket, HTTP, TLS and native MySQL/Redis clients.",
   locale: "en",
@@ -17,7 +18,7 @@ const nimbusConfig = defineNimbusConfig({
 export default defineConfig({
   // nimbus:adapter
   output: "static",
-  base: "/arknet",
+  base: docsBase,
   // Tailwind v4 via its Vite plugin (the integration Astro recommends for
   // Tailwind v4 — replaces the PostCSS plugin, which doesn't build under
   // Astro 7's Vite 8 bundler).
