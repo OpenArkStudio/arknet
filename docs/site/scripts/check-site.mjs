@@ -3,7 +3,12 @@ import { readFile, readdir, stat } from "node:fs/promises";
 import { join, resolve } from "node:path";
 import { parse } from "parse5";
 import { assertUiControls } from "./ui-controls.mjs";
-import { docsBase, origin } from "./site-location.mjs";
+import { docsBase, homePath, origin } from "./site-location.mjs";
+
+const homepage = await readFile(".pages/index.html", "utf8");
+const homepageUrl = new URL(homePath, origin).href;
+assert.ok(homepage.includes(`<link rel="canonical" href="${homepageUrl}"`), "missing published homepage canonical");
+assert.ok((await stat(".pages/docs/index.html")).size > 0, "missing packaged documentation index");
 
 const root = resolve("dist");
 const pages = [];

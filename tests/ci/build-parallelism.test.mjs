@@ -36,7 +36,7 @@ for (const boost of ["OFF", "ON"]) {
     }
     assert.equal(selectParallelism({ ...enough, availableMemory: 16 * gib }).parallel, 1, "available memory exceeds the effective limit");
     for (const changes of [{ platform: "darwin" }, { platform: "win32" }, { boost: "unknown" }, { boost: "on" }, { boost: null }, { sanitize: "THREAD" },
-      { sanitize: "OFF" }, { platform: undefined }, { boost: undefined }, { sanitize: undefined }]) {
+      { platform: undefined }, { boost: undefined }, { sanitize: undefined }]) {
       assert.equal(selectParallelism({ ...enough, ...changes }).parallel, 1);
     }
   });
@@ -127,6 +127,17 @@ test("the CLI records real observations, the selected bound and a summary withou
   }
 });
 
+test("Linux Release uses four slots after resource admission and preserves the three-slot fallback", () => {
+  for (const boost of ["ON", "OFF"]) {
+    const release = { ...baseline, boost, sanitize: "OFF" };
+    assert.equal(selectParallelism(release).parallel, 4);
+    for (const resources of [{ cpu: 3 }, { availableMemory: admission.availableMemory - 1 },
+      { constrainedMemory: admission.effectiveMemory - 1 }, { availableMemory: undefined }]) {
+      assert.equal(selectParallelism({ ...release, ...resources }).parallel, 3);
+    }
+  }
+});
+
 test("Windows Boost Release admits four slots at every threshold and otherwise keeps three", () => {
   const enough = { ...baseline, platform: "win32", sanitize: "OFF" };
   assert.equal(selectParallelism(enough).parallel, 4);
@@ -148,7 +159,7 @@ test("Windows Boost Release admits four slots at every threshold and otherwise k
     if (key !== "constrainedMemory") assert.equal(selectParallelism({ ...enough, [key]: 0 }).parallel, 3);
   }
   for (const changes of [{ boost: "OFF" }, { boost: "on" }, { sanitize: "ON" }, { sanitize: "THREAD" },
-    { platform: "darwin" }, { platform: "linux" }]) {
+    { platform: "darwin" }]) {
     assert.notEqual(selectParallelism({ ...enough, ...changes }).parallel, 4);
   }
   const env = { MATRIX_BOOST: "ON", MATRIX_SANITIZE: "OFF" };

@@ -26,6 +26,9 @@ export function profilePlan(env) {
     ...(env.RUNNER_OS === 'Windows' ? ['-DCMAKE_JOB_POOLS=arknet_windows_link=1',
       '-DCMAKE_JOB_POOL_LINK=arknet_windows_link'] : []),
     `-DCMAKE_TOOLCHAIN_FILE=${env.VCPKG_ROOT}/scripts/buildsystems/vcpkg.cmake`,
+    // The profiles in a job share the pinned toolchain, triplets and manifest features.
+    // Keep their project builds separate while reusing the packages already installed in that job.
+    `-DVCPKG_INSTALLED_DIR=${resolve('build', 'ci-vcpkg-installed').replaceAll('\\', '/')}`,
     `-DVCPKG_MANIFEST_FEATURES=${env.VCPKG_CACHE_FEATURES}`,
     `-DCMAKE_C_COMPILER_LAUNCHER=${env.ARKNET_COMPILER_LAUNCHER ?? ''}`,
     `-DCMAKE_CXX_COMPILER_LAUNCHER=${env.ARKNET_COMPILER_LAUNCHER ?? ''}`,
@@ -76,16 +79,18 @@ export async function runStage(stage, env = process.env, run = runCommand, obser
         parallel = JSON.parse(readFileSync(`${build}/ci-parallel.json`, 'utf8')).parallel;
         if (![1, 2].includes(parallel)) throw new Error('Missing or invalid bounded compiler parallelism');
       }
-      if (env.RUNNER_OS === 'Windows' && plan.boost === 'ON' && sanitize === 'OFF') {
+      const releasePlatform = env.RUNNER_OS === 'Linux' ? 'linux' :
+        env.RUNNER_OS === 'Windows' && plan.boost === 'ON' ? 'win32' : null;
+      if (releasePlatform && sanitize === 'OFF') {
         const resources = observe(env);
         const decision = selectParallelism(resources);
         // A missing/mismatched platform observation must retain the existing bound.
-        parallel = resources.platform === 'win32' && decision.parallel === 4 ? 4 : 3;
+        parallel = resources.platform === releasePlatform && decision.parallel === 4 ? 4 : 3;
         const evidence = JSON.stringify({ profile: build, resources, admission, ...decision, parallel });
         console.log(evidence);
         appendFileSync(log, evidence + '\n');
         if (env.GITHUB_STEP_SUMMARY) appendFileSync(env.GITHUB_STEP_SUMMARY,
-          `${evidence}\n\nExperimental Windows Boost Release scheduling heuristic; cold-build duration and compiler memory peaks require hosted validation.\n`);
+          `${evidence}\n\nRelease build concurrency is bounded by runner CPU and memory.\n`);
       }
       await command('cmake', ['--build', build,
         ...(env.ARKNET_VALIDATION_TIER === 'modules' && env.ARKNET_SOURCE_TESTS ? ['--target', 'arknet_check_build'] : []),

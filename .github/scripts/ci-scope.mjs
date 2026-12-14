@@ -39,8 +39,9 @@ const documentationSiteFiles = new Set([
   "docs/site/.gitignore", "docs/site/LICENSE", "docs/site/astro.config.ts", "docs/site/nimbus.json",
   "docs/site/package.json", "docs/site/package-lock.json", "docs/site/tsconfig.json",
   "docs/site/src/content.config.ts", "docs/site/src/navigation.ts", "docs/site/src/legacy-routes.json",
-  ...["check-site.mjs", "content.mjs", "content.test.mjs", "prepare-content.mjs", "redirects.mjs",
-    "structure.test.mjs", "ui-controls.mjs", "ui-controls.test.mjs"].map(name => `docs/site/scripts/${name}`),
+  "docs/site/src/website.html",
+  ...["check-site.mjs", "content.mjs", "content.test.mjs", "package-pages.mjs", "prepare-content.mjs", "redirects.mjs",
+    "site-location.mjs", "structure.test.mjs", "ui-controls.mjs", "ui-controls.test.mjs"].map(name => `docs/site/scripts/${name}`),
 ]);
 
 export function isDocumentationPath(file) {
@@ -70,8 +71,14 @@ export function changedFiles(eventName, event, cwd = process.cwd()) {
   const head = eventName === "pull_request" ? event?.pull_request?.head?.sha : event?.merge_group?.head_sha;
   if (!["pull_request", "merge_group"].includes(eventName) || typeof base !== "string" ||
       typeof head !== "string" || !commit.test(base) || !commit.test(head)) return { known: false };
+  let diffBase = base;
+  if (eventName === "pull_request") {
+    const common = spawnSync("git", ["merge-base", "--all", base, head], { cwd, encoding: "utf8" });
+    diffBase = common.stdout?.trim();
+    if (common.error || common.status !== 0 || !commit.test(diffBase ?? "")) return { known: false };
+  }
   // Disable rename detection: both the removed and added paths must qualify.
-  const result = spawnSync("git", ["diff", "--no-renames", "--name-status", "-z", base, head, "--"],
+  const result = spawnSync("git", ["diff", "--no-renames", "--name-status", "-z", diffBase, head, "--"],
     { cwd, encoding: "utf8", maxBuffer: 8 * 1024 * 1024 });
   if (result.error || result.status !== 0 || !result.stdout.endsWith("\0")) return { known: false };
   const fields = result.stdout.slice(0, -1).split("\0");

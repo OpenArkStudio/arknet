@@ -77,7 +77,7 @@ jobs:
           - {os: windows-latest, boost: "OFF", sanitize: "OFF"}
           - {os: ubuntu-latest, boost: "BOTH", sanitize: "ON"}
           - {os: ubuntu-latest, boost: "BOTH", sanitize: "THREAD"}
-    runs-on: ${{ matrix.os }}
+    runs-on: ${{ needs.format.outputs.tier == 'full' && matrix.os || 'ubuntu-latest' }}
     env:
       ARKNET_CACHE_MODE: ${{ github.event_name == 'workflow_dispatch' && inputs.cache_mode || 'auto' }}
       VCPKG_CACHE_REVISION: 0699a19d0c6386247ce50d4dedbb8217d484d536
@@ -181,8 +181,10 @@ jobs:
       - name: Prepare benchmark tools
         if: ${{ env.ARKNET_RUN_NATIVE == 'true' && matrix.os == 'ubuntu-latest' && matrix.sanitize == 'OFF' && (needs.format.outputs.tier == 'full' || needs.format.outputs.source_tests == '') }}
         run: |
-          sudo apt-get update
-          sudo apt-get install -y jq
+          if ! command -v jq > /dev/null; then
+            sudo apt-get update
+            sudo apt-get install -y jq
+          fi
       - name: Record planned coverage - Boost - TLS
         if: ${{ always() && !(env.ARKNET_RUN_NATIVE == 'true' && (matrix.boost == 'BOTH' || matrix.boost == 'ON')) }}
         shell: pwsh
@@ -323,7 +325,7 @@ jobs:
         if: ${{ env.ARKNET_RUN_NATIVE == 'true' && always() }}
         uses: actions/upload-artifact@v4
         with:
-          name: results-${{ matrix.os }}-${{ matrix.sanitize }}
+          name: results-${{ matrix.os }}-${{ matrix.boost }}-${{ matrix.sanitize }}-${{ github.run_attempt }}
           path: |
             build/ci-*/tests/logs/**/*.log
   required:
