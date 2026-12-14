@@ -73,9 +73,14 @@ test('all twelve profiles preserve configure flags, source targets, sanitizers a
   assert.equal(installedDirectories.size, 1, 'sequential profiles reuse the job-local package installation');
   const source = { ...environment(expectedCells.find(cell => cell.os === 'ubuntu-latest' && cell.boost === 'ON' && cell.sanitize === 'OFF')),
     GITHUB_EVENT_NAME: 'pull_request', ARKNET_VALIDATION_TIER: 'modules', ARKNET_SOURCE_TESTS: 'rudp;fec' };
-  const calls = [];
-  await runStage('build', source, async (_, args) => calls.push(args));
-  assert.deepEqual(calls[0].slice(2), ['--target', 'arknet_check_build', '--parallel', '3']);
+  for (const [cpu, parallel] of [[3, '3'], [4, '4']]) {
+    const calls = [];
+    await runStage('build', source, async (_, args) => calls.push(args), () => ({
+      platform: 'linux', boost: 'ON', sanitize: 'OFF', cpu,
+      totalMemory: 16 * 1024 ** 3, constrainedMemory: 0, availableMemory: 12 * 1024 ** 3,
+    }));
+    assert.deepEqual(calls[0].slice(2), ['--target', 'arknet_check_build', '--parallel', parallel]);
+  }
 });
 
 test('both Linux TLS Release dependency profiles retain every benchmark/report check', async t => {
