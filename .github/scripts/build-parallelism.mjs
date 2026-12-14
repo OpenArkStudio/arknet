@@ -6,17 +6,20 @@ import { pathToFileURL } from "node:url";
 
 const gib = 1024 ** 3;
 export const admission = { cpu: 4, effectiveMemory: 15 * gib, availableMemory: 12 * gib };
+// Keep the standard Linux runner at three slots after two four-slot builds were interrupted.
+const linuxReleaseAdmission = { cpu: 4, effectiveMemory: 24 * gib, availableMemory: 20 * gib };
 const positiveInteger = value => Number.isSafeInteger(value) && value > 0;
 
 export function selectParallelism(resources) {
   const linuxAsio = resources.platform === "linux" && ["OFF", "ON"].includes(resources.boost);
   const release = resources.sanitize === "OFF" &&
     (linuxAsio || (resources.platform === "win32" && resources.boost === "ON"));
+  const thresholds = linuxAsio && release ? linuxReleaseAdmission : admission;
   const validConstraint = Number.isFinite(resources.constrainedMemory) &&
     Number.isInteger(resources.constrainedMemory) && resources.constrainedMemory >= 0;
   let constraintStatus = resources.constrainedMemory === 0 ? "no-reported-constraint" :
     validConstraint ? "reported-constraint" : "invalid-constraint";
-  const fallback = reason => ({ parallel: release ? 3 : 1, reason, effectiveMemory: null, constraintStatus });
+  const fallback = reason => ({ parallel: release ? 3 : 1, reason, effectiveMemory: null, constraintStatus, admission: thresholds });
   if (!release && !(linuxAsio && resources.sanitize === "ON")) {
     return fallback("outside-experimental-profile");
   }
@@ -29,10 +32,10 @@ export function selectParallelism(resources) {
   if (!positiveInteger(effectiveMemory)) return fallback("unknown-or-invalid-resource");
   if (resources.constrainedMemory > resources.totalMemory) constraintStatus = "reported-above-host-memory";
   if (resources.availableMemory > effectiveMemory) return fallback("inconsistent-memory-observation");
-  const eligible = resources.cpu >= admission.cpu && effectiveMemory >= admission.effectiveMemory &&
-    resources.availableMemory >= admission.availableMemory;
+  const eligible = resources.cpu >= thresholds.cpu && effectiveMemory >= thresholds.effectiveMemory &&
+    resources.availableMemory >= thresholds.availableMemory;
   return { parallel: eligible ? (release ? 4 : 2) : (release ? 3 : 1),
-    reason: eligible ? "experimental-resource-threshold-met" : "below-resource-threshold", effectiveMemory, constraintStatus };
+    reason: eligible ? "experimental-resource-threshold-met" : "below-resource-threshold", effectiveMemory, constraintStatus, admission: thresholds };
 }
 
 export function observeResources(env, system = os, runtime = process) {
@@ -47,7 +50,7 @@ export function main(env = process.env) {
   const resources = observeResources(env);
   const decision = selectParallelism(resources);
   appendFileSync(env.GITHUB_OUTPUT, `parallel=${decision.parallel}\n`);
-  const observation = JSON.stringify({ resources, admission, ...decision });
+  const observation = JSON.stringify({ resources, ...decision });
   console.log(observation);
   if (env.GITHUB_STEP_SUMMARY) appendFileSync(env.GITHUB_STEP_SUMMARY,
     `Compiler parallelism decision: ${observation}\n\nExperimental scheduling heuristic; compiler memory peaks and speedup are not established.\n`);

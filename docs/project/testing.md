@@ -614,10 +614,11 @@ supply it. A successful complete hosted matrix is required before merging this
 change; speedup is not established locally. An out-of-memory failure must retain
 its logs for correction, without an automatic retry that hides the failure.
 
-Linux Release with either Asio dependency and Windows Boost TLS Release can
-select four compiler slots. Each build step applies the CPU, effective-memory
-and available-memory thresholds described above. Missing, invalid, inconsistent
-or insufficient resource observations select three slots. Other Release profiles
+Linux Release with either Asio dependency can select four compiler slots with
+at least four CPUs, a 24 GiB effective memory ceiling and 20 GiB available
+memory. Windows Boost TLS Release uses the CPU and memory thresholds described
+above. Missing, invalid, inconsistent or insufficient observations select three
+slots. Other Release profiles
 use three slots. The build log and step summary record the observed resources,
 thresholds, selected bound and reason. Scheduled targets, examples, benchmarks,
 compiler flags and test commands retain their configured coverage. Failed

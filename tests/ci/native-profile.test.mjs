@@ -60,7 +60,7 @@ test('all twelve profiles preserve configure flags, source targets, sanitizers a
     } else if (cell.sanitize === 'THREAD') assert.ok(calls[0].args.includes('-DCMAKE_CXX_FLAGS=-fsanitize=thread -fno-omit-frame-pointer'));
     const platform = { 'ubuntu-latest': 'linux', 'macos-latest': 'darwin', 'windows-latest': 'win32' }[cell.os];
     await runStage('build', env, run, () => ({ platform, boost: cell.boost, sanitize: 'OFF', cpu: 4,
-      totalMemory: 16 * 1024 ** 3, constrainedMemory: 0, availableMemory: 12 * 1024 ** 3 }));
+      totalMemory: 26 * 1024 ** 3, constrainedMemory: 0, availableMemory: 20 * 1024 ** 3 }));
     const parallel = Number(calls[1].args.at(-1));
     const releaseParallel = platform === 'linux' || (platform === 'win32' && cell.boost === 'ON') ? 4 : 3;
     assert.ok(cell.sanitize === 'ON' ? [1, 2].includes(parallel) : parallel === (cell.sanitize === 'THREAD' ? 2 : releaseParallel));
@@ -73,11 +73,11 @@ test('all twelve profiles preserve configure flags, source targets, sanitizers a
   assert.equal(installedDirectories.size, 1, 'sequential profiles reuse the job-local package installation');
   const source = { ...environment(expectedCells.find(cell => cell.os === 'ubuntu-latest' && cell.boost === 'ON' && cell.sanitize === 'OFF')),
     GITHUB_EVENT_NAME: 'pull_request', ARKNET_VALIDATION_TIER: 'modules', ARKNET_SOURCE_TESTS: 'rudp;fec' };
-  for (const [cpu, parallel] of [[3, '3'], [4, '4']]) {
+  for (const [availableGiB, parallel] of [[12, '3'], [20, '4']]) {
     const calls = [];
     await runStage('build', source, async (_, args) => calls.push(args), () => ({
-      platform: 'linux', boost: 'ON', sanitize: 'OFF', cpu,
-      totalMemory: 16 * 1024 ** 3, constrainedMemory: 0, availableMemory: 12 * 1024 ** 3,
+      platform: 'linux', boost: 'ON', sanitize: 'OFF', cpu: 4,
+      totalMemory: 26 * 1024 ** 3, constrainedMemory: 0, availableMemory: availableGiB * 1024 ** 3,
     }));
     assert.deepEqual(calls[0].slice(2), ['--target', 'arknet_check_build', '--parallel', parallel]);
   }

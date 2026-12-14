@@ -3,7 +3,7 @@ import { spawn } from 'node:child_process';
 import { appendFileSync, createWriteStream, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { admission, observeResources, selectParallelism } from './build-parallelism.mjs';
+import { observeResources, selectParallelism } from './build-parallelism.mjs';
 
 export function profilePlan(env) {
   const boost = env.MATRIX_BOOST, ssl = env.MATRIX_SSL, sanitize = env.MATRIX_SANITIZE;
@@ -86,7 +86,7 @@ export async function runStage(stage, env = process.env, run = runCommand, obser
         const decision = selectParallelism(resources);
         // A missing/mismatched platform observation must retain the existing bound.
         parallel = resources.platform === releasePlatform && decision.parallel === 4 ? 4 : 3;
-        const evidence = JSON.stringify({ profile: build, resources, admission, ...decision, parallel });
+        const evidence = JSON.stringify({ profile: build, resources, ...decision, parallel });
         console.log(evidence);
         appendFileSync(log, evidence + '\n');
         if (env.GITHUB_STEP_SUMMARY) appendFileSync(env.GITHUB_STEP_SUMMARY,

@@ -129,10 +129,12 @@ test("the CLI records real observations, the selected bound and a summary withou
 
 test("Linux Release uses four slots after resource admission and preserves the three-slot fallback", () => {
   for (const boost of ["ON", "OFF"]) {
-    const release = { ...baseline, boost, sanitize: "OFF" };
+    const standard = { ...baseline, boost, sanitize: "OFF" };
+    assert.equal(selectParallelism(standard).parallel, 3);
+    const release = { ...standard, totalMemory: 26 * gib, constrainedMemory: 24 * gib, availableMemory: 20 * gib };
     assert.equal(selectParallelism(release).parallel, 4);
-    for (const resources of [{ cpu: 3 }, { availableMemory: admission.availableMemory - 1 },
-      { constrainedMemory: admission.effectiveMemory - 1 }, { availableMemory: undefined }]) {
+    for (const resources of [{ cpu: 3 }, { availableMemory: 20 * gib - 1 },
+      { constrainedMemory: 24 * gib - 1 }, { availableMemory: undefined }]) {
       assert.equal(selectParallelism({ ...release, ...resources }).parallel, 3);
     }
   }
