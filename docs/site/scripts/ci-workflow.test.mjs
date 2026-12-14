@@ -47,7 +47,7 @@ function checkPolicy(source) {
   const required = source.indexOf("  required:\n");
   const jobs = source.slice(source.indexOf("jobs:\n"), required === -1 ? undefined : required);
   assert.equal(createHash("sha256").update(jobs).digest("hex"),
-    "48f20ba14d23684f04507d572189d854bf16d673c339f7ffa2798b36dd7dfb53",
+    "ab7a531b1bb784448e3306ddb578a738f97650be88f9cd94b8ed9a611dd70dc1",
     "review the complete grouped workflow and scope contract before changing it");
 }
 
@@ -109,6 +109,18 @@ test("real workflow setup selector keeps all seven queue groups and only the sou
   assert.equal(cells(planChecks({ eventName: "pull_request", known: false })).length, 7);
   assert.equal(cells(planChecks({ eventName: "merge_group", known: true, files: ["README.md"] })).length, 0);
   assert.match(workflow, /\$env:GITHUB_EVENT_NAME -cne 'pull_request' -and \$env:ARKNET_VALIDATION_TIER -ceq 'modules'/);
+});
+
+test("scope-only jobs use Ubuntu and full validation retains every native runner", () => {
+  const expression = workflow.match(/runs-on: \$\{\{ (.+) \}\}/)?.[1];
+  assert.ok(expression);
+  for (const os of ["macos-latest", "windows-latest", "ubuntu-latest"]) {
+    for (const tier of ["documentation", "modules", "full", undefined]) {
+      assert.equal(runInNewContext(expression, {
+        needs: { format: { outputs: { tier } } }, matrix: { os },
+      }, { timeout: 100 }), tier === "full" ? os : "ubuntu-latest");
+    }
+  }
 });
 
 test("documentation publishing retains its separate main-push workflow", async () => {

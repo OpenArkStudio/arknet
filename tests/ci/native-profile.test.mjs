@@ -28,6 +28,7 @@ function temporary(t) {
 test('all twelve profiles preserve configure flags, source targets, sanitizers and distinct build trees', async t => {
   temporary(t);
   const builds = new Set();
+  const installedDirectories = new Set();
   for (const cell of expectedCells) {
     const env = environment(cell), calls = [];
     const run = async (command, args, options) => calls.push({ command, args, ...options });
@@ -40,6 +41,9 @@ test('all twelve profiles preserve configure flags, source targets, sanitizers a
     assert.ok(calls[0].args.includes(`-DARKNET_ENABLE_SSL=${cell.ssl}`));
     for (const launcher of ['C', 'CXX']) assert.ok(calls[0].args.includes(`-DCMAKE_${launcher}_COMPILER_LAUNCHER=${env.ARKNET_COMPILER_LAUNCHER}`));
     assert.ok(calls[0].args.includes('-DVCPKG_MANIFEST_FEATURES=boost;ssl'));
+    const installed = calls[0].args.find(arg => arg.startsWith('-DVCPKG_INSTALLED_DIR='));
+    assert.match(installed, /\/build\/ci-vcpkg-installed$/);
+    installedDirectories.add(installed);
     assert.ok(calls[0].args.includes(`-DCMAKE_BUILD_TYPE=${cell.sanitize === 'OFF' ? 'Release' : 'Debug'}`));
     assert.ok(calls[0].args.includes(`-DARKNET_BUILD_BENCHMARKS=${cell.sanitize === 'OFF' ? 'ON' : 'OFF'}`));
     assert.ok(calls[0].args.includes('-DARKNET_CHECK_TESTS='));
@@ -54,21 +58,29 @@ test('all twelve profiles preserve configure flags, source targets, sanitizers a
       assert.ok(calls[0].args.includes('-DCMAKE_CXX_FLAGS=-fsanitize=address,undefined -fno-omit-frame-pointer'));
       await runStage('parallel', env, run);
     } else if (cell.sanitize === 'THREAD') assert.ok(calls[0].args.includes('-DCMAKE_CXX_FLAGS=-fsanitize=thread -fno-omit-frame-pointer'));
-    await runStage('build', env, run, () => ({ platform: 'win32', boost: 'ON', sanitize: 'OFF', cpu: 4,
-      totalMemory: 16 * 1024 ** 3, constrainedMemory: 0, availableMemory: 12 * 1024 ** 3 }));
+    const platform = { 'ubuntu-latest': 'linux', 'macos-latest': 'darwin', 'windows-latest': 'win32' }[cell.os];
+    await runStage('build', env, run, () => ({ platform, boost: cell.boost, sanitize: 'OFF', cpu: 4,
+      totalMemory: 26 * 1024 ** 3, constrainedMemory: 0, availableMemory: 20 * 1024 ** 3 }));
     const parallel = Number(calls[1].args.at(-1));
-    assert.ok(cell.sanitize === 'ON' ? [1, 2].includes(parallel) : parallel === (cell.sanitize === 'THREAD' ? 2 : cell.os === 'windows-latest' && cell.boost === 'ON' ? 4 : 3));
+    const releaseParallel = platform === 'linux' || (platform === 'win32' && cell.boost === 'ON') ? 4 : 3;
+    assert.ok(cell.sanitize === 'ON' ? [1, 2].includes(parallel) : parallel === (cell.sanitize === 'THREAD' ? 2 : releaseParallel));
     await runStage('test', env, run);
     assert.deepEqual(calls[2].args, ['--build', plan.build, '--target', 'arknet_check']);
     assert.deepEqual(Object.fromEntries(Object.keys(plan.testEnv).map(key => [key, calls[2].env[key]])), plan.testEnv);
     if (cell.sanitize === 'ON') assert.equal(calls[2].env.ASAN_OPTIONS, 'detect_leaks=1:halt_on_error=1');
     if (cell.sanitize === 'THREAD') assert.equal(calls[2].env.TSAN_OPTIONS, 'halt_on_error=1:second_deadlock_stack=1');
   }
+  assert.equal(installedDirectories.size, 1, 'sequential profiles reuse the job-local package installation');
   const source = { ...environment(expectedCells.find(cell => cell.os === 'ubuntu-latest' && cell.boost === 'ON' && cell.sanitize === 'OFF')),
     GITHUB_EVENT_NAME: 'pull_request', ARKNET_VALIDATION_TIER: 'modules', ARKNET_SOURCE_TESTS: 'rudp;fec' };
-  const calls = [];
-  await runStage('build', source, async (_, args) => calls.push(args));
-  assert.deepEqual(calls[0].slice(2), ['--target', 'arknet_check_build', '--parallel', '3']);
+  for (const [availableGiB, parallel] of [[12, '3'], [20, '4']]) {
+    const calls = [];
+    await runStage('build', source, async (_, args) => calls.push(args), () => ({
+      platform: 'linux', boost: 'ON', sanitize: 'OFF', cpu: 4,
+      totalMemory: 26 * 1024 ** 3, constrainedMemory: 0, availableMemory: availableGiB * 1024 ** 3,
+    }));
+    assert.deepEqual(calls[0].slice(2), ['--target', 'arknet_check_build', '--parallel', parallel]);
+  }
 });
 
 test('both Linux TLS Release dependency profiles retain every benchmark/report check', async t => {
@@ -211,7 +223,7 @@ test('Windows Boost Release records the bounded decision independently of caches
     assert.deepEqual(evidence.resources, JSON.parse(JSON.stringify({ ...resources, ...changes })));
     assert.equal(typeof evidence.reason, 'string');
     assert.deepEqual(evidence.admission, { cpu: 4, effectiveMemory: 15 * 1024 ** 3, availableMemory: 12 * 1024 ** 3 });
-    assert.match(readFileSync(env.GITHUB_STEP_SUMMARY, 'utf8'), /cold-build duration and compiler memory peaks require hosted validation/);
+    assert.match(readFileSync(env.GITHUB_STEP_SUMMARY, 'utf8'), /Release build concurrency is bounded by runner CPU and memory/);
   }
 });
 

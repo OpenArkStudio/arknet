@@ -11,9 +11,10 @@ import { changedFiles, isDocumentationPath, moduleTests, planChecks, sourceTests
 const siteFiles = ["AGENTS.md", "docs/site/.gitignore", "docs/site/LICENSE", "docs/site/astro.config.ts",
   "docs/site/package.json", "docs/site/package-lock.json", "docs/site/tsconfig.json", "docs/site/nimbus.json",
   "docs/site/scripts/check-site.mjs", "docs/site/scripts/content.mjs", "docs/site/scripts/content.test.mjs",
-  "docs/site/scripts/prepare-content.mjs", "docs/site/scripts/redirects.mjs", "docs/site/scripts/structure.test.mjs",
+  "docs/site/scripts/package-pages.mjs", "docs/site/scripts/prepare-content.mjs", "docs/site/scripts/redirects.mjs",
+  "docs/site/scripts/site-location.mjs", "docs/site/scripts/structure.test.mjs",
   "docs/site/scripts/ui-controls.mjs", "docs/site/scripts/ui-controls.test.mjs", "docs/site/src/content.config.ts",
-  "docs/site/src/navigation.ts", "docs/site/src/legacy-routes.json", "docs/site/src/components/Mermaid.astro",
+  "docs/site/src/navigation.ts", "docs/site/src/legacy-routes.json", "docs/site/src/website.html", "docs/site/src/components/Mermaid.astro",
   "docs/site/src/components/ui/search/search.client.ts", "docs/site/src/layouts/BaseLayout.astro",
   "docs/site/src/lib/ui-labels.ts", "docs/site/src/pages/[...slug]/index.md.ts",
   "docs/site/src/styles/prose.css", "docs/site/public/favicon.ico", "docs/site/public/fonts/Inter-Bold.ttf"];
@@ -21,7 +22,7 @@ const nativeFiles = [".github/scripts/ci-scope.mjs", ".github/scripts/ci-require
   "docs/site/scripts/ci-scope.test.mjs", "docs/site/scripts/ci-workflow.test.mjs",
   "docs/site/scripts/release-version.test.mjs", "docs/site/scripts/database-reports.test.mjs",
   "docs/site/scripts/new-check.mjs", "docs/site/scripts/build.sh", "docs/site/astro.config.mjs",
-  "docs/site/src/unknown.ts", "docs/site/src/lib/unknown.mjs", "docs/site/src/lib/example.cpp",
+  "docs/site/src/unknown.ts", "docs/site/src/unknown.html", "docs/site/src/lib/unknown.mjs", "docs/site/src/lib/example.cpp",
   "docs/site/src/components/CMakeLists.txt", "docs/site/public/native.hpp", "docs/site/public/unknown.bin",
   "docs/site/CMakeLists.txt", "docs/site/new.config.json", "docs/site/new-file"];
 
@@ -93,6 +94,12 @@ test("exact git ranges cover additions, deletions, renames and multi-change queu
     const event = { pull_request: { base: { sha: base }, head: { sha: docs } } };
     assert.deepEqual(changedFiles("pull_request", event, repo), { known: true, files: ["docs/new.md", "docs/usage.md"] });
     assert.equal(planChecks({ eventName: "pull_request", ...changedFiles("pull_request", event, repo) }).full_cpp, false);
+    git("checkout", "--detach", base);
+    put("include/since-branch.hpp", "#pragma once\n");
+    const advancedBase = commit();
+    const diverged = { pull_request: { base: { sha: advancedBase }, head: { sha: docs } } };
+    assert.deepEqual(changedFiles("pull_request", diverged, repo), { known: true, files: ["docs/new.md", "docs/usage.md"] });
+    git("checkout", "--detach", docs);
     rmSync(join(repo, "docs/new.md")); const removed = commit();
     assert.deepEqual(changedFiles("merge_group", { merge_group: { base_sha: docs, head_sha: removed } }, repo),
       { known: true, files: ["docs/new.md"] });

@@ -29,18 +29,23 @@ checks. A green source PR is not full-matrix acceptance.
 
 Strictly classified README/documentation-only changes run documentation and
 formatting checks in both stages. Seven grouped native jobs retain all twelve
-configuration profiles; cells outside the planned source coverage explicitly
-record scope-only validation. Missing or malformed change ranges select
-the complete matrix. Failed scope validation blocks every native gate. Rename
+configuration profiles. Scope-only groups use Linux runners and record their
+planned coverage for `CI - required`. Full-matrix jobs still run on their
+configured platforms. Missing or malformed change ranges select the complete
+matrix. Failed scope validation blocks every native gate. Rename
 classification includes both old and new paths. Active runs are not cancelled to
 schedule a newer commit.
 
 Documentation paths include `AGENTS.md`, Markdown and documentation assets, plus
 the explicitly mapped Nimbus site configuration, dependencies, Astro/TypeScript
-components, pages and content tooling. This is not a blanket `docs/site/**`
-exemption: CI scope/workflow tests, native release/report checks, C++/CMake files,
-unknown scripts and unmapped file types retain native coverage. A mixed change
-uses the native plan at both stages.
+components, pages and content tooling. The allowlist includes the exact homepage
+template `docs/site/src/website.html` and the site scripts
+`docs/site/scripts/site-location.mjs` and `docs/site/scripts/package-pages.mjs`.
+The documentation check stages the publication artifact and
+verifies the homepage canonical URL and the packaged documentation index.
+CI scope/workflow tests, native release/report checks, C++/CMake files, unknown
+scripts and unmapped file types retain native coverage. A mixed change uses the
+native plan at both stages.
 
 The workflow defines seven native group contexts, documentation, formatting and
 `CI - required`: ten contexts after the protection migration described below.
@@ -147,22 +152,25 @@ within the failed configuration still skip invalid work. Any missing, failed or
 skipped required configuration fails the group and aggregate gate. A group timeout
 can prevent later configurations from running and therefore fails acceptance.
 
-Only setup and cache containers are shared. All configurations continue requesting
-the same `boost;ssl` dependency feature superset. Cache keys retain OS, architecture,
-runner image, compiler environment, dependency identity and Release/sanitizer group,
-including each group's Boost, Standalone or combined dependency selector.
+Each job shares setup, cache containers and a job-local vcpkg installation at
+`build/ci-vcpkg-installed`. Sequential configurations reuse installed packages
+with the same pinned toolchain, triplets and `boost;ssl` manifest features.
+Cache keys retain OS, architecture, runner image, compiler environment, dependency
+identity and Release/sanitizer group, including each group's Boost, Standalone or
+combined dependency selector.
 `grouped-v2` separates the seven-group namespace from earlier cache layouts. Compiler
 invocation hashes distinguish Boost/TLS flags inside the shared sccache container.
 Build trees and results are never cached. Dependency ABI validation remains in
-vcpkg. No concurrent native profiles share a runner: Release uses three build
-slots, with resource-admitted four slots for Windows Boost as described below.
-ThreadSanitizer stays at two, and AddressSanitizer/UndefinedBehaviorSanitizer at
-one or the existing resource-admitted two slots, re-evaluated for each dependency.
+vcpkg. Native profiles run sequentially within each job. Release defaults to three
+compiler slots. Linux Release and Windows Boost Release can use four when runner
+resources qualify. ThreadSanitizer stays at two slots. AddressSanitizer with
+UndefinedBehaviorSanitizer uses one or two slots based on the resources measured
+before building each dependency configuration.
 Every group retains the 60-minute job deadline; it has not been extended to make
 serial execution pass.
 
 Windows Ninja builds serialize executable linking and its post-build DLL
-deployment in one link pool. C++ compilation keeps the existing parallelism;
+deployment in one link pool. C++ compilation uses its own compiler slot bound.
 vcpkg deployment and all tests remain enabled. This prevents those build edges
 from copying shared runtime files concurrently. External file locks can still
 fail a build, and a failed command is reported without automatic retries.
@@ -275,7 +283,10 @@ configurations therefore contain different checks. Windows executables have the 
 The repository's TLS certificates are for testing, not production identities.
 
 Tests use doctest 2.5.3, stored under `tests/vendor/doctest`; the framework is
-not installed or linked by library consumers. `arknet_check` runs the test
+not installed or linked by library consumers. CMake compiles the common doctest
+entry point, `tests/test_main.cpp`, once per build configuration in
+`arknet_test_framework`. Each doctest suite still has its own executable and
+registered check. `arknet_check` runs the test
 executables, install-consumer check and enabled benchmark smoke cases directly,
 with timeouts and logs in `build/tests/logs/`. It does not use CTest.
 
@@ -589,10 +600,8 @@ then be a safe integer. An external limit above that total is reported as
 `reported-above-host-memory`, without inferring unlimited memory. CPU, physical
 total and available-memory observations must remain positive safe integers;
 nonfinite, negative, fractional or string constraints are invalid. Missing,
-invalid, inconsistent or insufficient resource observations select one slot. Except
-for the Windows Boost Release admission below, other profiles keep their existing parallelism,
-and source-module targets, sccache launchers, all twelve matrix profiles, native
-tests and the 60-minute job limit remain unchanged. The required gate verifies
+invalid, inconsistent or insufficient resource observations select one slot
+for these sanitizer profiles. The required gate verifies
 that each configuration-specific planning step ran successfully only for the two
 intended native profiles inside the sanitizer group.
 
@@ -605,15 +614,15 @@ supply it. A successful complete hosted matrix is required before merging this
 change; speedup is not established locally. An out-of-memory failure must retain
 its logs for correction, without an automatic retry that hides the failure.
 
-Windows Boost TLS Release can experimentally select four compiler slots, using
-those same CPU, effective-memory and available-memory gates immediately inside
-its build step. Missing, invalid, inconsistent or insufficient observations retain
-its existing three slots. Windows Standalone Asio Release and other Release
-profiles retain three slots. The build log and step summary record actual resources,
-thresholds, selected bound and reason. This decision does not depend on a restored
-cache or a configured compiler launcher. All default build targets, examples,
-benchmarks, translation units, compiler flags and test commands remain intact;
-there is no retry at a lower bound after a build failure.
+Linux Release with either Asio dependency can select four compiler slots with
+at least four CPUs, a 24 GiB effective memory ceiling and 20 GiB available
+memory. Windows Boost TLS Release uses the CPU and memory thresholds described
+above. Missing, invalid, inconsistent or insufficient observations select three
+slots. Other Release profiles
+use three slots. The build log and step summary record the observed resources,
+thresholds, selected bound and reason. Scheduled targets, examples, benchmarks,
+compiler flags and test commands retain their configured coverage. Failed
+builds retain their failure and logs for diagnosis.
 
 Validate the selected bound in the actual build log and require all twelve
 profiles to complete within the unchanged job budgets. Test archive-cold and
