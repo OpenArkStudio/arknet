@@ -37,7 +37,7 @@ Correct the certificate or connection name; keep peer verification enabled.
 
 <Step title="Install documentation dependencies">
 
-From the repository root, with Node.js 22.12 or newer:
+From the repository root, with Node.js 22.23.4 or newer:
 
 ```sh
 cd docs/site

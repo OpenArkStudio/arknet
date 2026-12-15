@@ -215,6 +215,9 @@ const { default: remarkParse } = await import("remark-parse");
 // Run after the site build: node scripts/check-reference-guides.mjs.
 // Keep reference entries visible and preserve complete source examples in AI output.
 const pages = ["reference/api", "reference/configuration", "reference/errors", "guides/external-io", "guides/reconnect", "guides/timers", "project/troubleshooting"];
+const { engines } = JSON.parse(await readFile(new URL("../package.json", import.meta.url), "utf8"));
+const nodeVersion = engines.node.replace(/^>=/, "");
+assert.match(nodeVersion, /^\d+\.\d+\.\d+$/);
 const parser = unified().use(remarkParse);
 const plain = text => text.replace(/\s+/g, " ").trim();
 const contracts = {
@@ -224,7 +227,7 @@ const contracts = {
   "guides/external-io": ["context.run()", "io_context&", "request_stop()", "wait_stopped()", "work.reset()", "io_context::stop()", "UDP", "strand"],
   "guides/reconnect": ["set_auto_reconnect", "operation_aborted"],
   "guides/timers": ["dispatch(callback)", "post(callback, delay)", "stop_all_timed_tasks()", "std::future_error", "std::future_errc::broken_promise", "ARKNET_ENABLE_TIMER_CALLBACK_WHEN_ERROR", "get_last_error()"],
-  "project/troubleshooting": ["ARKNET_ASIO_INCLUDE_DIR", "CMAKE_PREFIX_PATH", "OPENSSL_ROOT_DIR", "ARKNET_ENABLE_SSL", "invalid_argument", "no_buffer_space", "in_progress", "operation_not_supported", "operation_aborted", "bind_handshake", "22.12", "8767"],
+  "project/troubleshooting": ["ARKNET_ASIO_INCLUDE_DIR", "CMAKE_PREFIX_PATH", "OPENSSL_ROOT_DIR", "ARKNET_ENABLE_SSL", "invalid_argument", "no_buffer_space", "in_progress", "operation_not_supported", "operation_aborted", "bind_handshake", nodeVersion, "8767"],
 };
 for (const page of pages) {
   for (const suffix of ["", "_CN"]) {

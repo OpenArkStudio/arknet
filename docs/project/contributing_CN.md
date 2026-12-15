@@ -144,7 +144,7 @@ build/tests/arknet_tls_test --reporters=junit --out=build/tls.xml
 
 编辑 `docs/` 下的 Markdown 源文件。`docs/site/` 在构建时生成双语页面、代码高亮、
 搜索索引、SVG 资源、逐页纯 Markdown、`llms.txt` 和 `llms-full.txt`。
-生成内容不提交到 Git。只有构建或预览文档需要 Node.js 22.12+：
+生成内容不提交到 Git。只有构建或预览文档需要 Node.js 22.23.4+：
 
 ```sh
 cd docs/site
