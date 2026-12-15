@@ -52,8 +52,9 @@ npm ci
 npm run dev -- --host 127.0.0.1 --port 8767
 ```
 
-Open [http://127.0.0.1:8767/arknet/](http://127.0.0.1:8767/arknet/).
-Choose another port if it is occupied. The language dropdown preserves the current page.
+Open [http://127.0.0.1:8767/docs/](http://127.0.0.1:8767/docs/).
+Choose another port if it is occupied. Use the language icon in the header
+to check both versions of the current page.
 
 </Step>
 

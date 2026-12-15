@@ -71,45 +71,9 @@ const resolvedMarkdownUrl =
     <LegacyLinks />
     <WebMCP />
 
-    <script is:inline>
-      (() => {
-        const KEY = "ui-mode";
-        const media = window.matchMedia("(prefers-color-scheme: dark)");
-
-        const readPref = () => {
-          try {
-            const v = localStorage.getItem(KEY);
-            return v === "dark" || v === "light" ? v : null;
-          } catch {
-            return null;
-          }
-        };
-
-        const resolveMode = () => readPref() ?? (media.matches ? "dark" : "light");
-
-        const applyTheme = () => {
-          const root = document.documentElement;
-          const mode = resolveMode();
-          if (mode === "dark") root.setAttribute("data-mode", "dark");
-          else root.removeAttribute("data-mode");
-          root.style.colorScheme = mode;
-          document.querySelectorAll("[data-nb-theme-toggle]").forEach((b) => {
-            b.setAttribute("data-nb-state", mode);
-          });
-        };
-
-        applyTheme();
-        document.addEventListener("astro:after-swap", applyTheme);
-        media.addEventListener("change", () => {
-          if (!readPref()) applyTheme();
-        });
-        window.addEventListener("storage", (e) => {
-          if (e.key === KEY) applyTheme();
-        });
-
-        window.__nbApplyTheme = applyTheme;
-      })();
-    </script>
+    <link rel="preload" href={withBase("/fonts/navigation-icons.woff2", baseUrl)} as="font" type="font/woff2" crossorigin="anonymous" />
+    <script is:inline src={withBase("/theme-mode.js", baseUrl)}></script>
+    <link rel="stylesheet" href={withBase("/fonts/navigation-icons.css", baseUrl)} />
 
     <NimbusHead
       title={title}

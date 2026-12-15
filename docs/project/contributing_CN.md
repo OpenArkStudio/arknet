@@ -133,7 +133,8 @@ build/tests/arknet_tls_test --reporters=junit --out=build/tls.xml
 
 ## 文档和提交历史
 
-每个文档页面都有英文和中文版本，Nimbus 页面顶部通过下拉框选择语言。修改时同步更新两个版本，
+每篇文档都有中英文版本。点击页头的语言图标，可以直接切换到当前页面的另一种语言版本。
+修改时同步更新两个版本，
 确保示例、命令、默认值、限制和状态一致。详细内容放在 `docs/`，根 README 保持
 简洁。新增页面需要导航入口，以及在静态站点和 GitHub 中都可用的相对链接。
 
@@ -153,9 +154,10 @@ npm run dev -- --host 127.0.0.1 --port 8767
 npm run check
 ```
 
-本地 URL 包含 `/arknet/`，与 GitHub Pages 的基础路径一致。`npm run check` 检查内容
+本地文档预览地址为 `http://127.0.0.1:8767/docs/`。点击主题图标可依次切换跟随系统、浅色和深色。
+项目首页和文档共用同一项主题设置。`npm run check` 检查内容
 转换、Astro 类型、构建结果、内部链接、锚点、SVG 路径和 AI 阅读入口。
-语言下拉框保持当前页面；旧 Docsify hash 链接仍可跳转。
+旧 Docsify hash 链接仍可跳转。
 `@cloudflare/nimbus-docs` 固定版本，升级前审查 starter 的变更。
 
 可编辑图表使用 `mermaid` 代码块。含图表的页面加载本地打包的渲染器，无需 CDN，
