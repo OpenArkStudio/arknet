@@ -149,8 +149,9 @@ message RTT with coroutine batch RTT as if they were the same metric.
 
 ## Documentation and Commit History
 
-Every documentation page has an English and Chinese version. The Nimbus page
-header provides the language dropdown. Update both versions together. Keep examples, commands,
+Every documentation page has an English and a Chinese version. The language
+icon in the header opens the same page in the other language.
+Update both versions together. Keep examples, commands,
 defaults, limitations and status equivalent. Place detailed material under
 `docs/` and keep the root README concise. New pages also need navigation entries
 and working relative links on the static site and on GitHub.
@@ -175,10 +176,12 @@ npm run dev -- --host 127.0.0.1 --port 8767
 npm run check
 ```
 
-The local URL includes `/arknet/`, matching the GitHub Pages base path.
+The documentation preview opens at `http://127.0.0.1:8767/docs/`.
+The theme icon cycles through System, Light and Dark. The project homepage
+and documentation share the same preference.
 `npm run check` checks the content conversion, Astro types, build output,
-internal page links, anchors, SVG paths and AI reading endpoints. The language
-dropdown preserves the current page; legacy Docsify hash links still redirect.
+internal page links, anchors, SVG paths and AI reading endpoints.
+Legacy Docsify hash links still redirect.
 Keep `@cloudflare/nimbus-docs` pinned and review starter updates before upgrading.
 
 Use fenced `mermaid` blocks for editable diagrams. Diagram pages load the bundled

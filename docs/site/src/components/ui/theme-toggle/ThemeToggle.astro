@@ -1,36 +1,28 @@
 ---
-/**
- * ThemeToggle — light/dark switcher. Persists to localStorage; theme
- * applies to `<html data-mode="dark">` via the inline script in BaseLayout
- * (no FOUC).
- */
-import Icon from "@cloudflare/nimbus-docs/components/Icon.astro";
-import { cn } from "@/lib/cn";
 import { getUiLabels, type UiLocale } from "@/lib/ui-labels";
-import type { HTMLAttributes } from "astro/types";
 
-interface Props extends HTMLAttributes<"button"> {
+interface Props {
   locale?: UiLocale;
 }
 
-const { locale = "en", class: className, ...attrs } = Astro.props;
+const { locale = "en" } = Astro.props;
 const labels = getUiLabels(locale);
+const current = labels.themeCurrent.replace("{mode}", labels.themeSystem);
+const hint = labels.themeNext.replace("{mode}", labels.themeLight);
 ---
 
 <button
-  data-nb-theme-toggle
-  class={cn(
-    "group flex items-center justify-center w-8 h-8 rounded-md text-muted-foreground hover:text-foreground hover:bg-accent transition-colors",
-    className,
-  )}
-  {...attrs}
-  aria-label={labels.toggleDarkMode}
-  data-nb-state="light"
+  class="site-icon-button"
+  type="button"
+  data-site-theme
+  data-theme-mode="system"
+  data-theme-current={labels.themeCurrent}
+  data-theme-next={labels.themeNext}
+  data-theme-system={labels.themeSystem}
+  data-theme-light={labels.themeLight}
+  data-theme-dark={labels.themeDark}
+  data-tooltip={hint}
+  aria-label={`${current} ${hint}`}
 >
-  <Icon name="ph:sun" class="w-[1.125rem] h-[1.125rem] hidden group-data-[nb-state=dark]:block" />
-  <Icon name="ph:moon" class="w-[1.125rem] h-[1.125rem] group-data-[nb-state=dark]:hidden" />
+  <span class="site-icon-glyph" data-theme-glyph aria-hidden="true">desktop_windows</span>
 </button>
-
-<script>
-  import "./theme-toggle.client";
-</script>

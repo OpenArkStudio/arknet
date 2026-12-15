@@ -2,13 +2,20 @@ import assert from "node:assert/strict";
 import { readFile, readdir, stat } from "node:fs/promises";
 import { join, resolve } from "node:path";
 import { parse } from "parse5";
-import { assertUiControls } from "./ui-controls.mjs";
+import { assertHeaderControls, assertUiControls } from "./ui-controls.mjs";
 import { docsBase, homePath, origin } from "./site-location.mjs";
 
 const homepage = await readFile(".pages/index.html", "utf8");
 const homepageUrl = new URL(homePath, origin).href;
 assert.ok(homepage.includes(`<link rel="canonical" href="${homepageUrl}"`), "missing published homepage canonical");
 assert.ok((await stat(".pages/docs/index.html")).size > 0, "missing packaged documentation index");
+assertHeaderControls(parse(homepage), "en", "./?lang=zh-CN");
+const notFound = await readFile(".pages/404.html", "utf8");
+assertHeaderControls(parse(notFound), "en", docsBase + "/zh/");
+assert.doesNotMatch(notFound, /data-menu-btn/, "404 has no sidebar to open");
+for (const asset of ["theme-mode.js", "fonts/navigation-icons.css", "fonts/navigation-icons.woff2", "fonts/navigation-icons-license.md"]) {
+  assert.ok((await stat(join(".pages/docs", asset))).size > 0, `missing header asset: ${asset}`);
+}
 
 const root = resolve("dist");
 const pages = [];
@@ -49,6 +56,12 @@ for (const page of pages) {
   }
   walk(document);
   if (!page.endsWith("404.html")) assert.equal(headings, 1, `${page}: one page heading required`);
+  if (!redirects.has(page) && !page.endsWith("404.html")) {
+    const slug = page.slice(root.length + 1, -"index.html".length).replaceAll("\\", "/");
+    const chinese = slug.startsWith("zh/");
+    const alternate = docsBase + "/" + (chinese ? slug.slice(3) : "zh/" + slug);
+    assertHeaderControls(document, chinese ? "zh-CN" : "en", alternate);
+  }
   documents.set(page, ids);
 }
 for (const [page] of documents) {

@@ -3,35 +3,33 @@
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="description" content="ArkNet is a header-only C++20 library for TCP, UDP, RUDP, HTTP, and WebSocket, with TLS and native MySQL and Redis clients.">
+    <meta name="description" content="ArkNet is a header-only C++20 library for TCP, UDP, RUDP, HTTP, and WebSocket, with TLS and native MySQL and Redis clients." data-zh-content="ArkNet 是仅需头文件的 C++20 网络库，支持 TCP、UDP、RUDP、HTTP、WebSocket 和 TLS，并提供原生 MySQL 与 Redis 客户端。">
     <link rel="canonical" href="__ARKNET_HOMEPAGE__">
     <link rel="icon" type="image/svg+xml" href="./docs/favicon.svg">
-    <title>ArkNet · C++20 networking library</title>
+    <title data-zh="ArkNet · C++20 网络库">ArkNet · C++20 networking library</title>
+    <link rel="preload" href="./docs/fonts/navigation-icons.woff2" as="font" type="font/woff2" crossorigin="anonymous">
+    <script src="./docs/theme-mode.js"></script>
+    <link rel="stylesheet" href="./docs/fonts/navigation-icons.css">
     <style>
       :root {
         color-scheme: light dark;
-        --page: #f5f7f6;
-        --ink: #182620;
-        --muted: #4b5b54;
-        --accent: #1b694f;
-        --accent-ink: #fff;
-        --line: #cbd8d1;
-        --panel: #e6efea;
-        --panel-cell: #f3f7f4;
-        --panel-grid: #2b74520c;
+        --page: light-dark(#f5f7f6, #151c19);
+        --ink: light-dark(#182620, #e9f1ed);
+        --muted: light-dark(#4b5b54, #b2c4bb);
+        --accent: light-dark(#1b694f, #8ce0bc);
+        --accent-ink: light-dark(#fff, #14251d);
+        --line: light-dark(#cbd8d1, #3f554b);
+        --panel: light-dark(#e6efea, #20342b);
+        --panel-cell: light-dark(#f3f7f4, #192923);
+        --panel-grid: light-dark(#2b74520c, #8ce0bc10);
+        --site-control-border: var(--line);
+        --site-control-accent: var(--accent);
+        --site-control-text: var(--ink);
+        --site-control-surface: var(--page);
       }
       @media (prefers-color-scheme: dark) {
-        :root {
-          --page: #151c19;
-          --ink: #e9f1ed;
-          --muted: #b2c4bb;
-          --accent: #8ce0bc;
-          --accent-ink: #14251d;
-          --line: #3f554b;
-          --panel: #20342b;
-          --panel-cell: #192923;
-          --panel-grid: #8ce0bc10;
-        }
+        :root:not([data-mode]) .brand .brand-light { display: none; }
+        :root:not([data-mode]) .brand .brand-dark { display: block; }
       }
       * { box-sizing: border-box; }
       body { margin: 0; background: var(--page); color: var(--ink); font: 1rem/1.65 system-ui, sans-serif; }
@@ -41,14 +39,18 @@
       a:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
       h1, h2, h3, p { margin: 0; }
       p { color: var(--muted); }
-      .masthead { display: flex; align-items: center; justify-content: space-between; gap: .25rem 1.5rem; flex-wrap: wrap; padding-block: .75rem; border-bottom: 1px solid var(--line); }
+      .masthead { display: flex; align-items: center; gap: .35rem clamp(.5rem, 2vw, 1.5rem); flex-wrap: wrap; padding-block: .75rem; border-bottom: 1px solid var(--line); }
       .brand { display: inline-flex; align-items: center; }
       .brand img { width: 8rem; height: auto; display: block; }
+      .brand .brand-dark, :root[data-mode="dark"] .brand-light { display: none; }
+      :root[data-mode="dark"] .brand .brand-dark { display: block; }
+      .preferences { display: flex; flex-wrap: wrap; gap: .35rem; margin-inline-start: auto; }
       .site-nav { display: flex; flex-wrap: wrap; gap: .1rem clamp(.9rem, 3vw, 1.8rem); }
       .site-nav a { display: inline-flex; align-items: center; min-height: 2.75rem; color: var(--ink); font-size: .9375rem; font-weight: 620; text-decoration: none; }
       .site-nav a:hover { color: var(--accent); }
       .hero { display: grid; grid-template-columns: minmax(0, 1.18fr) minmax(0, .92fr); align-items: center; gap: clamp(2.5rem, 6.5vw, 6rem); padding-block: clamp(3rem, 8vw, 7rem) clamp(3rem, 6vw, 5.5rem); }
       h1 { max-width: 13ch; font-size: clamp(2.75rem, 6.75vw, 5.75rem); font-weight: 690; line-height: 1; letter-spacing: -.065em; }
+      :root:lang(zh-CN) h1 { line-height: 1.1; letter-spacing: -.04em; }
       .hero-description { margin-top: 1.4rem; max-width: 43ch; font-size: clamp(1.0625rem, 1.65vw, 1.25rem); }
       .actions { display: flex; flex-wrap: wrap; gap: .65rem; margin-top: 1.75rem; }
       .button { display: inline-flex; align-items: center; min-height: 2.75rem; padding: .5rem 1rem; border: 1px solid var(--line); border-radius: .4rem; color: var(--ink); font-weight: 620; text-decoration: none; }
@@ -87,6 +89,8 @@
       .code-call { color: #8ce0bc; }
       .footer { display: flex; justify-content: space-between; gap: .35rem 1.25rem; flex-wrap: wrap; padding-block: 1.2rem 1.8rem; border-top: 1px solid var(--line); color: var(--muted); font-size: .9375rem; }
       @media (max-width: 47rem) {
+        .brand img { width: 6rem; }
+        .site-nav { flex-basis: 100%; }
         .hero, .quick-start { grid-template-columns: minmax(0, 1fr); }
         .capabilities { grid-template-columns: minmax(0, 1fr); }
         .capability { gap: .35rem; }
@@ -95,65 +99,78 @@
   </head>
   <body>
     <header class="masthead shell">
-      <a class="brand" href="./" aria-label="ArkNet home">
-        <picture>
-          <source media="(prefers-color-scheme: dark)" srcset="./docs/brand/arknet-logo-dark.svg">
-          <img src="./docs/brand/arknet-logo-light.svg" alt="" width="688" height="224">
-        </picture>
+      <a class="brand" href="./" aria-label="ArkNet home" data-zh-label="ArkNet 首页">
+        <img class="brand-light" src="./docs/brand/arknet-logo-light.svg" alt="" width="688" height="224">
+        <img class="brand-dark" src="./docs/brand/arknet-logo-dark.svg" alt="" width="688" height="224">
       </a>
-      <nav class="site-nav" aria-label="Project links">
-        <a href="./docs/">Documentation</a>
-        <a href="https://github.com/OpenArkStudio/arknet/releases">Releases</a>
+      <div class="preferences">
+        <a class="site-icon-button" href="./?lang=zh-CN" hreflang="zh-CN" data-site-language
+           aria-label="Switch to Simplified Chinese" data-tooltip="Switch to Simplified Chinese">
+          <span class="site-icon-glyph" aria-hidden="true">translate</span>
+        </a>
+        <button class="site-icon-button" type="button" data-site-theme data-theme-mode="system"
+                data-theme-current="Theme is {mode}." data-theme-next="Switch to {mode}"
+                data-theme-system="System" data-theme-light="Light" data-theme-dark="Dark"
+                data-tooltip="Switch to Light" aria-label="Theme is System. Switch to Light">
+          <span class="site-icon-glyph" data-theme-glyph aria-hidden="true">desktop_windows</span>
+        </button>
+      </div>
+      <nav class="site-nav" aria-label="Project links" data-zh-label="项目链接">
+        <a href="./docs/" data-doc-link data-zh="文档">Documentation</a>
+        <a href="https://github.com/OpenArkStudio/arknet/releases" data-zh="发布版本">Releases</a>
         <a href="https://github.com/OpenArkStudio/arknet">GitHub</a>
       </nav>
     </header>
     <main class="shell">
       <section class="hero" aria-labelledby="page-title">
         <div>
-          <h1 id="page-title">Networking for C++20</h1>
-          <p class="hero-description">ArkNet is a header-only library for C++ clients and servers. Link one CMake target to use transport protocols, web endpoints, and database clients.</p>
+          <h1 id="page-title" data-zh="面向 C++20 的网络库">Networking for C++20</h1>
+          <p class="hero-description" data-zh="ArkNet 是面向 C++ 客户端和服务端的网络库。引入头文件并链接一个 CMake 目标，即可使用传输协议、Web 服务和数据库客户端。">ArkNet is a header-only library for C++ clients and servers. Link one CMake target to use transport protocols, web endpoints, and database clients.</p>
           <div class="actions">
-            <a class="button button-primary" href="./docs/">Read the docs</a>
-            <a class="button" href="#quick-start">Quick start</a>
+            <a class="button button-primary" href="./docs/" data-doc-link data-zh="阅读文档">Read the docs</a>
+            <a class="button" href="#quick-start" data-zh="快速开始">Quick start</a>
           </div>
         </div>
         <aside class="protocols" aria-labelledby="protocol-title">
-          <h2 id="protocol-title">Protocol support</h2>
+          <h2 id="protocol-title" data-zh="协议支持">Protocol support</h2>
           <dl class="protocol-list">
-            <div><dt>Transport</dt><dd>TCP · UDP · RUDP</dd></div>
+            <div><dt data-zh="传输">Transport</dt><dd>TCP · UDP · RUDP</dd></div>
             <div><dt>Web</dt><dd>HTTP/1.1 · WebSocket</dd></div>
-            <div><dt>Data</dt><dd>MySQL · Redis</dd></div>
+            <div><dt data-zh="数据">Data</dt><dd>MySQL · Redis</dd></div>
           </dl>
-          <p class="protocol-note">Boost.Asio and Boost.Beast are the default. Standalone Asio supports a subset of protocols. TLS and MySQL authentication require OpenSSL.</p>
+          <p class="protocol-note" data-zh="默认使用 Boost.Asio 和 Boost.Beast。Standalone Asio 支持其中一部分协议。TLS 和 MySQL 身份验证需要 OpenSSL。">Boost.Asio and Boost.Beast are the default. Standalone Asio supports a subset of protocols. TLS and MySQL authentication require OpenSSL.</p>
         </aside>
       </section>
       <section class="section" aria-labelledby="capabilities-title">
-        <h2 id="capabilities-title" class="section-title">What you can build</h2>
+        <h2 id="capabilities-title" class="section-title" data-zh="应用场景">What you can build</h2>
         <div class="capabilities">
           <article class="capability">
-            <h3>Persistent connections</h3>
-            <p>Use TCP for ordered streams and UDP for datagrams. RUDP adds reliable delivery with optional forward error correction.</p>
-            <a href="./docs/features/">Explore transports</a>
+            <h3 data-zh="长连接与数据传输">Persistent connections</h3>
+            <p data-zh="TCP 提供有序字节流，UDP 用于收发数据报。RUDP 提供可靠传输，可按需启用前向纠错。">Use TCP for ordered streams and UDP for datagrams. RUDP adds reliable delivery with optional forward error correction.</p>
+            <a href="./docs/features/" data-doc-link data-zh="查看传输协议">Explore transports</a>
           </article>
           <article class="capability">
-            <h3>APIs and real-time updates</h3>
-            <p>Build HTTP routes and middleware, or use WebSocket for two-way messages. Both use Boost.Beast.</p>
-            <a href="./docs/features/http/">Build an HTTP service</a>
+            <h3 data-zh="接口与实时通信">APIs and real-time updates</h3>
+            <p data-zh="用 HTTP 路由和中间件搭建服务，或用 WebSocket 收发双向消息。两者都基于 Boost.Beast。">Build HTTP routes and middleware, or use WebSocket for two-way messages. Both use Boost.Beast.</p>
+            <a href="./docs/features/http/" data-doc-link data-zh="搭建 HTTP 服务">Build an HTTP service</a>
           </article>
           <article class="capability">
-            <h3>Services backed by data</h3>
-            <p>Use MySQL and Redis clients directly from C++. Connection pools let concurrent requests reuse established connections.</p>
-            <a href="./docs/features/database-clients/">Explore database clients</a>
+            <h3 data-zh="数据库接入">Services backed by data</h3>
+            <p data-zh="在 C++ 中直接调用 MySQL 和 Redis 客户端。并发请求可通过连接池复用已经建立的连接。">Use MySQL and Redis clients directly from C++. Connection pools let concurrent requests reuse established connections.</p>
+            <a href="./docs/features/database-clients/" data-doc-link data-zh="查看数据库客户端">Explore database clients</a>
           </article>
         </div>
       </section>
       <section id="quick-start" class="section quick-start" aria-labelledby="start-title">
         <div>
-          <h2 id="start-title" class="section-title">Quick start</h2>
-          <p>Install the dependencies, place the ArkNet checkout next to <code>main.cpp</code> as <code>arknet/</code>, and link the <code>arknet::arknet</code> target. It supplies the headers, compiler settings, and dependencies.</p>
+          <h2 id="start-title" class="section-title" data-zh="快速开始">Quick start</h2>
+          <p>
+            <span data-en-copy>Install the dependencies, place the ArkNet checkout next to <code>main.cpp</code> as <code>arknet/</code>, and link the <code>arknet::arknet</code> target. It supplies the headers, compiler settings, and dependencies.</span>
+            <span data-zh-copy hidden>安装依赖后，将 ArkNet 源码放在与 <code>main.cpp</code> 同级的 <code>arknet/</code> 目录，再链接 <code>arknet::arknet</code> 目标。它会传递头文件路径、编译设置和依赖。</span>
+          </p>
           <ul>
-            <li><a href="./docs/get-started/installation/">Install dependencies</a></li>
-            <li><a href="./docs/get-started/first-application/">Run a TCP echo example</a></li>
+            <li><a href="./docs/get-started/installation/" data-doc-link data-zh="安装依赖">Install dependencies</a></li>
+            <li><a href="./docs/get-started/first-application/" data-doc-link data-zh="运行 TCP 回显示例">Run a TCP echo example</a></li>
           </ul>
         </div>
         <figure class="code-sample">
@@ -168,12 +185,41 @@
       </section>
     </main>
     <footer class="footer shell">
-      <span>Maintained by <a href="https://github.com/OpenArkStudio">OpenArkStudio</a></span>
-      <a href="./docs/zh/" lang="zh-CN">中文文档</a>
+      <span><span data-zh="维护团队">Maintained by</span> <a href="https://github.com/OpenArkStudio">OpenArkStudio</a></span>
     </footer>
     <script>
       if (location.hash.startsWith("#/")) {
         location.replace("./docs/" + location.search + location.hash);
+      } else {
+        const url = new URL(location.href);
+        const language = document.querySelector("[data-site-language]");
+        const chinese = url.searchParams.get("lang") === "zh-CN";
+        if (chinese) {
+          document.documentElement.lang = "zh-CN";
+          document.querySelector(".brand").href = "./?lang=zh-CN";
+          for (const node of document.querySelectorAll("[data-zh]")) node.textContent = node.dataset.zh;
+          for (const node of document.querySelectorAll("[data-zh-label]")) node.setAttribute("aria-label", node.dataset.zhLabel);
+          for (const node of document.querySelectorAll("[data-zh-content]")) node.setAttribute("content", node.dataset.zhContent);
+          for (const link of document.querySelectorAll("[data-doc-link]")) {
+            link.href = link.getAttribute("href").replace("./docs/", "./docs/zh/");
+          }
+          document.querySelector("[data-en-copy]").hidden = true;
+          document.querySelector("[data-zh-copy]").hidden = false;
+          language.hreflang = "en";
+          language.setAttribute("aria-label", "切换到英文");
+          language.dataset.tooltip = "切换到英文";
+          Object.assign(document.querySelector("[data-site-theme]").dataset, {
+            themeCurrent: "当前外观为{mode}。",
+            themeNext: "切换到{mode}",
+            themeSystem: "跟随系统",
+            themeLight: "浅色",
+            themeDark: "深色",
+          });
+          url.searchParams.delete("lang");
+        } else {
+          url.searchParams.set("lang", "zh-CN");
+        }
+        language.href = url.href;
       }
     </script>
   </body>
