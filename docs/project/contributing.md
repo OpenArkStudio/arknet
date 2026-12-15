@@ -166,7 +166,7 @@ than maintaining duplicate explanations.
 Edit the Markdown sources under `docs/`. The build in `docs/site/` generates
 localized pages, syntax highlighting, search, SVG assets, clean per-page Markdown,
 `llms.txt` and `llms-full.txt`. Generated content is ignored by Git.
-Node.js 22.12+ is required only to build or preview documentation:
+Node.js 22.23.4+ is required only to build or preview documentation:
 
 ```sh
 cd docs/site
